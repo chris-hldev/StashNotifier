@@ -117,6 +117,49 @@ class IngredientProgressTest {
 	}
 
 	@Test
+	void sameLeafInTwoBranchesBecomesOneRow() {
+		RecipeTree.Node root = craft("Thing", 1,
+			craft("Left", 1, leaf("Enchanted Mithril", 10), leaf("A", 1)),
+			craft("Right", 1, leaf("Enchanted Mithril", 20), leaf("B", 1)));
+		have("Enchanted Mithril", 15, 0);
+		IngredientProgress p = run(root, 1);
+		List<IngredientProgress.Row> mithril = p.rows().stream().filter(r -> r.name().equals("Enchanted Mithril")).toList();
+		assertEquals(1, mithril.size());
+		assertEquals(30, mithril.get(0).need(), 1e-9);
+		assertEquals(15, mithril.get(0).have(), 1e-9);
+		assertEquals(0.5, mithril.get(0).fraction(), 1e-9);
+		assertEquals(0, mithril.get(0).canCraft());
+		assertEquals(2, mithril.get(0).depth());
+	}
+
+	@Test
+	void duplicateCraftedPartsMergeWithTheirChildren() {
+		RecipeTree.Node blade = craft("Null Blade", 1, leaf("Null Edge", 2));
+		RecipeTree.Node root = craft("Thing", 1,
+			craft("Left", 1, blade, leaf("A", 1)),
+			craft("Right", 1, craft("Null Blade", 2, leaf("Null Edge", 2)), leaf("B", 1)));
+		have("Null Edge", 3, 0);
+		IngredientProgress p = run(root, 1);
+		assertEquals(1, p.rows().stream().filter(r -> r.name().equals("Null Blade")).count());
+		IngredientProgress.Row edge = p.rows().stream().filter(r -> r.name().equals("Null Edge")).findFirst().orElseThrow();
+		assertEquals(6, edge.need(), 1e-9);
+		assertEquals(0.5, edge.fraction(), 1e-9);
+	}
+
+	@Test
+	void combinedMaterialsAddUpAcrossRecipes() {
+		have("Acacia Log", 100, 0);
+		IngredientProgress a = run(craft("Acacia Minion I", 1, leaf("Acacia Log", 80), leaf("Wooden Axe", 1)), 1);
+		IngredientProgress b = run(craft("Acacia Minion II", 1, leaf("Acacia Log", 80), leaf("Acacia Minion I", 1)), 1);
+		List<IngredientProgress.Row> all = IngredientProgress.combined(List.of(a, b));
+		IngredientProgress.Row logs = all.stream().filter(r -> r.name().equals("Acacia Log")).findFirst().orElseThrow();
+		assertEquals(160, logs.need(), 1e-9);
+		assertEquals(100, logs.have(), 1e-9);
+		assertEquals(100.0 / 160, logs.fraction(), 1e-9);
+		assertEquals(0, all.get(0).fraction(), 1e-9, "the most limiting materials come first");
+	}
+
+	@Test
 	void finishedGoal() {
 		have("Tarantula Web", 128, 0);
 		have("Enchanted Flint", 32, 0);

@@ -6,6 +6,7 @@ import dev.sus.util.Names;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -18,7 +19,7 @@ public record IngredientProgress(RecipeService.Status status, long wanted, long 
 	public static final long ETA_UNKNOWN = -1;
 
 	public record Row(int depth, String name, double have, double need, double fraction, long canCraft,
-			double ratePerHour, long etaMs, boolean paused, boolean leaf) {
+			double ratePerHour, long etaMs, boolean paused, boolean leaf, double used, double perGoal) {
 		public boolean done() {
 			return fraction >= 1;
 		}
@@ -60,7 +61,8 @@ public record IngredientProgress(RecipeService.Status status, long wanted, long 
 
 		String limiting = null;
 		double lowest = 1;
-		for (Row row : c.rows) {
+		List<Row> rows = merge(c.rows);
+		for (Row row : rows) {
 			if (row.leaf() && row.fraction() < lowest) {
 				lowest = row.fraction();
 				limiting = row.name();
@@ -68,7 +70,69 @@ public record IngredientProgress(RecipeService.Status status, long wanted, long 
 		}
 		long eta = fraction >= 1 ? 0 : r.etaUnknown ? ETA_UNKNOWN : r.etaMs;
 		return new IngredientProgress(RecipeService.Status.FOUND, wanted, canCraft, fraction, eta, r.coins,
-			List.copyOf(c.rows), limiting, List.copyOf(c.noRate));
+			rows, limiting, List.copyOf(c.noRate));
+	}
+
+	private static final class Acc {
+		final Row first;
+		double need, used, perGoal;
+		long eta;
+		long minCanCraft = Long.MAX_VALUE;
+		int count;
+		boolean unknown;
+
+		Acc(Row first) {
+			this.first = first;
+		}
+
+		void add(Row r) {
+			need += r.need();
+			used += r.used();
+			perGoal += r.perGoal();
+			count++;
+			minCanCraft = Math.min(minCanCraft, r.canCraft());
+			if (r.etaMs() == ETA_UNKNOWN) unknown = true;
+			else eta = Math.max(eta, r.etaMs());
+		}
+	}
+
+	static List<Row> merge(List<Row> rows) {
+		Map<String, Acc> byName = new LinkedHashMap<>();
+		for (Row r : rows) byName.computeIfAbsent(Names.key(r.name()), k -> new Acc(r)).add(r);
+		List<Row> out = new ArrayList<>();
+		for (Acc a : byName.values()) {
+			Row f = a.first;
+			double fraction = a.need <= 0 ? 1 : Math.min(1, a.used / a.need);
+			long canCraft;
+			if (a.count == 1) canCraft = f.canCraft();
+			else if (f.leaf()) canCraft = a.perGoal > 0 ? (long) Math.floor(f.have() / a.perGoal + 1e-9) : 0;
+			else canCraft = a.minCanCraft;
+			long eta;
+			if (fraction >= 1) eta = 0;
+			else if (f.leaf()) eta = f.ratePerHour() > 0 ? (long) ((a.need - a.used) / f.ratePerHour() * 3_600_000) : ETA_UNKNOWN;
+			else eta = a.unknown ? ETA_UNKNOWN : a.eta;
+			out.add(new Row(f.depth(), f.name(), f.have(), a.need, fraction, canCraft, f.ratePerHour(), eta,
+				f.paused(), f.leaf(), a.used, a.perGoal));
+		}
+		return List.copyOf(out);
+	}
+
+	public static List<Row> combined(List<IngredientProgress> recipes) {
+		Map<String, Acc> byName = new LinkedHashMap<>();
+		for (IngredientProgress p : recipes) {
+			for (Row r : p.rows()) if (r.leaf()) byName.computeIfAbsent(Names.key(r.name()), k -> new Acc(r)).add(r);
+		}
+		List<Row> out = new ArrayList<>();
+		for (Acc a : byName.values()) {
+			Row f = a.first;
+			double covered = Math.min(f.have(), a.need);
+			double fraction = a.need <= 0 ? 1 : covered / a.need;
+			long eta = fraction >= 1 ? 0 : f.ratePerHour() > 0
+				? (long) ((a.need - covered) / f.ratePerHour() * 3_600_000) : ETA_UNKNOWN;
+			out.add(new Row(1, f.name(), f.have(), a.need, fraction, -1, f.ratePerHour(), eta, f.paused(), true, covered, a.perGoal));
+		}
+		out.sort(java.util.Comparator.comparingDouble(Row::fraction));
+		return List.copyOf(out);
 	}
 
 	private record Result(double units, long etaMs, boolean etaUnknown, double coins) {}
@@ -104,7 +168,13 @@ public record IngredientProgress(RecipeService.Status status, long wanted, long 
 
 		Result visit(RecipeTree.Node n, double need, double perGoal, int depth, boolean root) {
 			double have = 0;
-			if (!root) for (RecipeTree.Tier t : n.tiers()) have += available(t.name()) / t.perTop();
+			double owned = 0;
+			if (!root) {
+				for (RecipeTree.Tier t : n.tiers()) {
+					have += available(t.name()) / t.perTop();
+					owned += stock(t.name()).total() / t.perTop();
+				}
+			}
 			double used = Math.min(have, need);
 			if (!root) consume(n.tiers(), used);
 			double remaining = need - used;
@@ -154,8 +224,8 @@ public record IngredientProgress(RecipeService.Status status, long wanted, long 
 
 			if (!root) {
 				long canCraft = perGoal > 0 ? (long) Math.floor(units / perGoal + 1e-9) : 0;
-				rows.set(index, new Row(depth, n.name(), have, need, fraction, canCraft, rate,
-					unknown ? ETA_UNKNOWN : eta, paused, n.leaf()));
+				rows.set(index, new Row(depth, n.name(), owned, need, fraction, canCraft, rate,
+					unknown ? ETA_UNKNOWN : eta, paused, n.leaf(), Math.min(units, need), perGoal));
 			}
 			return new Result(units, eta, unknown, coins);
 		}
