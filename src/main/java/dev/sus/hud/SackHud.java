@@ -20,7 +20,7 @@ import java.util.Locale;
 
 public final class SackHud {
 	private static final int PAD = 4;
-	private static final int SESSION_ROWS = 8;
+	private static final int SESSION_ROWS = 15;
 	private static final int C_TITLE = 0xFFFFFF55;
 	private static final int C_LABEL = 0xFFAAAAAA;
 	private static final int C_DIM = 0xFF555555;
@@ -140,7 +140,7 @@ public final class SackHud {
 		out.add(time);
 
 		if (cfg.tracked.isEmpty()) {
-			if (state.sessionRunning()) addSessionGains(out, state);
+			if (state.sessionRunning()) addSessionGains(out, state, true);
 			else if (preview) out.add(new Line().add(" No items tracked. Use /stash items or /stash session start.", C_LABEL));
 			return out;
 		}
@@ -296,24 +296,40 @@ public final class SackHud {
 		return p;
 	}
 
-	private static void addSessionGains(List<Line> out, TrackerState state) {
-		List<TrackerState.Entry> top = state.topSessionGains(SESSION_ROWS);
+	private static void addSessionGains(List<Line> out, TrackerState state, boolean expanded) {
+		List<SessionCategories.ItemGain> gains = new ArrayList<>();
+		for (TrackerState.Entry e : state.topSessionGains(Integer.MAX_VALUE)) {
+			double rate = state.ratePerHour(e);
+			double price = PriceService.price(e.name);
+			gains.add(new SessionCategories.ItemGain(e.name, e.sessionGain, rate,
+				rate > 0 && !Double.isNaN(price) ? rate * price : Double.NaN));
+		}
 		out.add(new Line());
-		if (top.isEmpty()) {
+		if (gains.isEmpty()) {
 			out.add(new Line().add(" Waiting for items...", C_DIM));
 			return;
 		}
 		double totalCoins = 0;
-		for (TrackerState.Entry e : top) {
-			double rate = state.ratePerHour(e);
-			Line l = new Line().add(" " + e.name + ": ", C_ITEM).add("+" + Fmt.commas(e.sessionGain), C_GAIN);
-			if (rate > 0) l.label("Rate", Fmt.compact(rate) + "/h", C_GAIN);
-			double price = PriceService.price(e.name);
-			if (rate > 0 && !Double.isNaN(price)) {
-				totalCoins += rate * price;
-				l.label("Coins", Fmt.compact(rate * price) + "/h", C_COINS);
+		for (SessionCategories.Category c : SessionCategories.group(gains)) {
+			totalCoins += c.totalCoinsPerHour();
+			Line head = new Line().add(" " + c.name() + ": ", C_ITEM).add("+" + Fmt.commas(c.totalGain()), C_GAIN);
+			if (!c.name().equals(SessionCategories.GEMSTONES) || c.items().size() > 1) {
+				head.add("  " + c.items().size() + (c.items().size() == 1 ? " item" : " items"), C_DIM);
 			}
-			out.add(l);
+			if (c.totalCoinsPerHour() > 0) head.label("Coins", Fmt.compact(c.totalCoinsPerHour()) + "/h", C_COINS);
+			out.add(head);
+			if (!expanded) continue;
+			int shown = 0;
+			for (SessionCategories.ItemGain i : c.items()) {
+				if (shown++ == SESSION_ROWS) {
+					out.add(new Line().add("   +" + (c.items().size() - SESSION_ROWS) + " more", C_DIM));
+					break;
+				}
+				Line l = new Line().add("   " + i.name() + ": ", C_LABEL).add("+" + Fmt.commas(i.gain()), C_GAIN);
+				if (i.rate() > 0) l.label("Rate", Fmt.compact(i.rate()) + "/h", C_GAIN);
+				if (!Double.isNaN(i.coinsPerHour())) l.label("Coins", Fmt.compact(i.coinsPerHour()) + "/h", C_COINS);
+				out.add(l);
+			}
 		}
 		if (totalCoins > 0) {
 			out.add(new Line());
