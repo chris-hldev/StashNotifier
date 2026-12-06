@@ -19,7 +19,7 @@ Stash Tracker
 
 ## Features
 
-- **Choose what to track:** only the items you add appear on the HUD. Or start a session with `/stash session start` to see everything you gain.
+- **Choose what to track:** only the items you add appear on the HUD. Or start a session with `/stash session start` to see everything you gain, grouped into **Collections**, **Gemstones** and **Other Items** (anything under 1% of your coins per hour). Each group is one line until you open your inventory, which shows every item.
 - **SkyBlock only:** tracking and the HUD switch on only while you're on Hypixel SkyBlock, not in lobbies. This can be turned off in settings.
 - **Two modes:**
   - **Session** shows how much you've gained since you started.
@@ -30,6 +30,7 @@ Stash Tracker
   - NPC sell price
 - **Craft progress:** shows how far you are toward a compressed item. For example, one Flawless gemstone is 512,000 Rough. Gemstone and enchanted chains are built in, and you can add your own.
 - **Recipe tracking:** for things that can't go in a sack, such as minions and gear, it tracks the ingredients instead, as a tree down to enchanted materials. Raw items count toward their enchanted forms, and progress follows your scarcest ingredient. Recipes are downloaded automatically.
+- **Combined materials:** an item used in several places in a recipe is added up into one row, and when you track two or more recipes an **All Recipes** list totals the materials across them.
 - **Sack reading:** opening any sack menu saves its contents, whichever way you open it:
   - `/sacks`
   - Sack of Sacks
@@ -56,7 +57,7 @@ MoulConfig is bundled inside the mod jar, so you don't need to install it separa
 
 1. Install Fabric Loader for Minecraft 26.2.
 2. Put these jars in your `mods` folder:
-   - `stashnotifier-1.2.0.jar`
+   - `stashnotifier-1.3.0.jar`
    - Fabric API
    - Fabric Language Kotlin
 3. On Hypixel, turn **Sack Notifications** on in your SkyBlock settings. The mod reads the `[Sacks] +N items` chat messages.
