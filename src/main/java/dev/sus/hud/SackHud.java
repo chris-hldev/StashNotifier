@@ -12,6 +12,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -140,7 +141,7 @@ public final class SackHud {
 		out.add(time);
 
 		if (cfg.tracked.isEmpty()) {
-			if (state.sessionRunning()) addSessionGains(out, state, true);
+			if (state.sessionRunning()) addSessionGains(out, state, preview || Minecraft.getInstance().gui.screen() instanceof InventoryScreen);
 			else if (preview) out.add(new Line().add(" No items tracked. Use /stash items or /stash session start.", C_LABEL));
 			return out;
 		}
@@ -331,6 +332,7 @@ public final class SackHud {
 				out.add(l);
 			}
 		}
+		if (!expanded) out.add(new Line().add("   Open your inventory for details", C_DIM));
 		if (totalCoins > 0) {
 			out.add(new Line());
 			out.add(new Line().add(" ", C_LABEL).label("Total Coins", Fmt.compact(totalCoins) + "/h", C_COINS));
