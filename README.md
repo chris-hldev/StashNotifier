@@ -19,7 +19,8 @@ Stash Tracker
 
 ## Features
 
-- **Choose what to track:** only the items you add appear on the HUD.
+- **Choose what to track:** only the items you add appear on the HUD. Or start a session with `/stash session start` to see everything you gain.
+- **SkyBlock only:** tracking and the HUD switch on only while you're on Hypixel SkyBlock, not in lobbies. This can be turned off in settings.
 - **Two modes:**
   - **Session** shows how much you've gained since you started.
   - **Goal** shows your sack amount plus your inventory, measured against a target.
@@ -91,6 +92,8 @@ To track the ingredients for something that can't go in a sack:
 | `/stash recipe off <item>` | Stop ingredient tracking |
 | `/stash compress <output> = <n> <input>` | Add your own compression step |
 | `/stash price offer\|insta\|npc` | Choose the price source |
+| `/stash session start\|stop` | Start or end a session that shows everything you gain, even untracked items |
+| `/stash session` | Show what you've gained this session |
 | `/stash reset` | Reset session gains and the timer |
 | `/stash hud` | Move or resize the HUD |
 | `/stash toggle` | Turn the tracker on or off |

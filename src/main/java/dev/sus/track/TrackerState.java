@@ -3,10 +3,13 @@ package dev.sus.track;
 import dev.sus.config.StashConfig;
 import dev.sus.util.Names;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Comparator;
 import java.util.Map;
 
 public final class TrackerState {
@@ -50,6 +53,7 @@ public final class TrackerState {
 	private long lastGainAt;
 	private long idleTimeoutMs = 180_000;
 	private boolean totalsDirty;
+	private boolean sessionRunning;
 
 	private TrackerState() {}
 
@@ -191,6 +195,26 @@ public final class TrackerState {
 		activeMs = 0;
 		lastGainAt = 0;
 		totalsDirty = true;
+	}
+
+	public boolean sessionRunning() {
+		return sessionRunning;
+	}
+
+	public void startSession() {
+		resetSession();
+		sessionRunning = true;
+	}
+
+	public void stopSession() {
+		sessionRunning = false;
+	}
+
+	public List<Entry> topSessionGains(int limit) {
+		List<Entry> out = new ArrayList<>();
+		for (Entry e : entries.values()) if (e.sessionGain > 0) out.add(e);
+		out.sort(Comparator.comparingLong((Entry e) -> e.sessionGain).reversed());
+		return out.size() > limit ? out.subList(0, limit) : out;
 	}
 
 	public long sessionStart() {

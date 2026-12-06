@@ -12,6 +12,7 @@ import dev.sus.gui.ConfigScreens;
 import dev.sus.gui.TrackedItemsScreen;
 import dev.sus.hud.HudEditScreen;
 import dev.sus.price.PriceService;
+import dev.sus.track.SkyblockDetector;
 import dev.sus.track.TrackerState;
 import dev.sus.util.Fmt;
 import dev.sus.util.Names;
@@ -104,6 +105,25 @@ public final class StashCommand {
 				return ok(c.getSource(), "Session reset.");
 			}))
 
+			.then(literal("session")
+				.executes(c -> sessionStatus(c.getSource()))
+				.then(literal("start").executes(c -> {
+					TrackerState.get().startSession();
+					ok(c.getSource(), "Session started. Everything you gain now shows on the HUD, even items you aren't tracking.");
+					if (!SkyblockDetector.active()) {
+						c.getSource().sendFeedback(Component.literal("  It will start counting once you're on SkyBlock.")
+							.withStyle(ChatFormatting.YELLOW));
+					}
+					return 1;
+				}))
+				.then(literal("stop").executes(c -> {
+					TrackerState state = TrackerState.get();
+					if (!state.sessionRunning()) return err(c.getSource(), "No session is running. Start one with /stash session start.");
+					sessionSummary(c.getSource(), "Session ended");
+					state.stopSession();
+					return 1;
+				})))
+
 			.then(literal("hud").executes(c -> {
 				StashNotifierClient.openNextTick(HudEditScreen::new);
 				return 1;
@@ -139,6 +159,8 @@ public final class StashCommand {
 			{"/stash recipe off <item>", "stop ingredient tracking for an item"},
 			{"/stash compress <output> = <n> <input>", "add a custom compression recipe"},
 			{"/stash price offer|insta|npc", "price source for coins/h"},
+			{"/stash session start|stop", "track everything you gain, even untracked items"},
+			{"/stash session", "show what you've gained this session"},
 			{"/stash reset", "reset session gains and timer"},
 			{"/stash hud", "move/resize the HUD"},
 			{"/stash toggle", "turn tracking on/off"},
@@ -150,6 +172,31 @@ public final class StashCommand {
 		src.sendFeedback(Component.literal(" Sack amounts are remembered whenever you open a sack menu (any way). Needs Hypixel's Sack Notifications setting ON.")
 			.withStyle(ChatFormatting.DARK_GRAY));
 		return 1;
+	}
+
+	private static int sessionStatus(FabricClientCommandSource src) {
+		if (!TrackerState.get().sessionRunning()) {
+			return ok(src, "No session is running. Start one with /stash session start, end it with /stash session stop.");
+		}
+		sessionSummary(src, "Session so far");
+		return 1;
+	}
+
+	private static void sessionSummary(FabricClientCommandSource src, String title) {
+		TrackerState state = TrackerState.get();
+		long now = System.currentTimeMillis();
+		ok(src, title + " (" + Fmt.duration(state.activeMs(now)) + " active):");
+		var top = state.topSessionGains(10);
+		if (top.isEmpty()) {
+			src.sendFeedback(Component.literal(" Nothing gained yet.").withStyle(ChatFormatting.GRAY));
+			return;
+		}
+		for (TrackerState.Entry e : top) {
+			double rate = state.ratePerHour(e);
+			src.sendFeedback(Component.literal(" " + e.name + ": ").withStyle(ChatFormatting.GOLD)
+				.append(Component.literal("+" + Fmt.commas(e.sessionGain)).withStyle(ChatFormatting.GREEN))
+				.append(Component.literal(rate > 0 ? "  " + Fmt.compact(rate) + "/h" : "").withStyle(ChatFormatting.GRAY)));
+		}
 	}
 
 	private static int add(FabricClientCommandSource src, String item) {

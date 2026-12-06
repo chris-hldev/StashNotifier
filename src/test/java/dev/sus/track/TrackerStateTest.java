@@ -81,6 +81,20 @@ class TrackerStateTest {
 	}
 
 	@Test
+	void sessionListsEverythingGainedBiggestFirst() {
+		s.startSession();
+		assertTrue(s.sessionRunning());
+		long t = 1_700_000_000_000L;
+		s.applySackDelta("Test Session Small", 5, t);
+		s.applySackDelta("Test Session Big", 500, t);
+		var top = s.topSessionGains(2);
+		assertEquals("Test Session Big", top.get(0).name);
+		assertEquals("Test Session Small", top.get(1).name);
+		s.stopSession();
+		assertFalse(s.sessionRunning());
+	}
+
+	@Test
 	void unsyncedSackStillTracksGains() {
 		assertTrue(s.applySackDelta("Test Unsynced", 50, 0));
 		TrackerState.Entry e = s.find("test unsynced");

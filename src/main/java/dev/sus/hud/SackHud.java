@@ -19,6 +19,7 @@ import java.util.Locale;
 
 public final class SackHud {
 	private static final int PAD = 4;
+	private static final int SESSION_ROWS = 8;
 	private static final int C_TITLE = 0xFFFFFF55;
 	private static final int C_LABEL = 0xFFAAAAAA;
 	private static final int C_DIM = 0xFF555555;
@@ -71,7 +72,7 @@ public final class SackHud {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.gui.screen() instanceof HudEditScreen) return;
 		StashConfig cfg = StashConfig.get();
-		if (!SkyblockDetector.active() || cfg.tracked.isEmpty()) return;
+		if (!SkyblockDetector.active() || (cfg.tracked.isEmpty() && !TrackerState.get().sessionRunning())) return;
 		draw(g, false);
 	}
 
@@ -138,7 +139,8 @@ public final class SackHud {
 		out.add(time);
 
 		if (cfg.tracked.isEmpty()) {
-			if (preview) out.add(new Line().add(" No items tracked. Use /stash items to add some.", C_LABEL));
+			if (state.sessionRunning()) addSessionGains(out, state);
+			else if (preview) out.add(new Line().add(" No items tracked. Use /stash items or /stash session start.", C_LABEL));
 			return out;
 		}
 
@@ -268,6 +270,31 @@ public final class SackHud {
 			if (p.etaMs() > 0) eta.label("ETA", Fmt.duration(p.etaMs()), C_TIME);
 			else eta.label("ETA", "Unknown", C_DIM).add(" (no rate for " + String.join(", ", p.noRate()) + ")", C_DIM);
 			out.add(eta);
+		}
+	}
+
+	private static void addSessionGains(List<Line> out, TrackerState state) {
+		List<TrackerState.Entry> top = state.topSessionGains(SESSION_ROWS);
+		out.add(new Line());
+		if (top.isEmpty()) {
+			out.add(new Line().add(" Waiting for items...", C_DIM));
+			return;
+		}
+		double totalCoins = 0;
+		for (TrackerState.Entry e : top) {
+			double rate = state.ratePerHour(e);
+			Line l = new Line().add(" " + e.name + ": ", C_ITEM).add("+" + Fmt.commas(e.sessionGain), C_GAIN);
+			if (rate > 0) l.label("Rate", Fmt.compact(rate) + "/h", C_GAIN);
+			double price = PriceService.price(e.name);
+			if (rate > 0 && !Double.isNaN(price)) {
+				totalCoins += rate * price;
+				l.label("Coins", Fmt.compact(rate * price) + "/h", C_COINS);
+			}
+			out.add(l);
+		}
+		if (totalCoins > 0) {
+			out.add(new Line());
+			out.add(new Line().add(" ", C_LABEL).label("Total Coins", Fmt.compact(totalCoins) + "/h", C_COINS));
 		}
 	}
 
