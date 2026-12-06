@@ -3,6 +3,7 @@ package dev.sus.hud;
 import dev.sus.client.StashNotifierClient;
 import dev.sus.config.StashConfig;
 import dev.sus.craft.IngredientProgress;
+import dev.sus.craft.RecipeService;
 import dev.sus.price.PriceService;
 import dev.sus.track.SkyblockDetector;
 import dev.sus.track.TrackerState;
@@ -146,10 +147,12 @@ public final class SackHud {
 
 		double totalCoins = 0;
 		boolean anyPriced = false;
+		List<IngredientProgress> recipes = new ArrayList<>();
 		for (StashConfig.Tracked t : cfg.tracked) {
 			if (IngredientProgress.active(t)) {
 				out.add(new Line());
-				addIngredientBlock(out, t, now);
+				IngredientProgress p = addIngredientBlock(out, t, now);
+				if (p.status() == RecipeService.Status.FOUND) recipes.add(p);
 				continue;
 			}
 			TrackerState.Entry e = state.entry(t.name);
@@ -215,6 +218,8 @@ public final class SackHud {
 			}
 		}
 
+		if (recipes.size() >= 2) addCombinedMaterials(out, IngredientProgress.combined(recipes));
+
 		String status = PriceService.status();
 		if (!status.isEmpty() && cfg.tracked.stream().allMatch(IngredientProgress::active)) status = "";
 		if (!status.isEmpty()) {
@@ -227,17 +232,34 @@ public final class SackHud {
 		return out;
 	}
 
-	private static void addIngredientBlock(List<Line> out, StashConfig.Tracked t, long now) {
+	private static void addCombinedMaterials(List<Line> out, List<IngredientProgress.Row> rows) {
+		out.add(new Line());
+		out.add(new Line().add(" All Recipes:", C_ITEM));
+		for (IngredientProgress.Row row : rows) {
+			Line l = new Line().add("   " + row.name() + ": ", C_LABEL)
+				.add(amount(row.have()), row.done() ? C_GAIN : C_VALUE)
+				.add(" / ", C_DIM)
+				.add(amount(row.need()), C_VALUE)
+				.add(" (" + Fmt.percent(row.fraction()) + ")", row.done() ? C_GAIN : C_LABEL);
+			if (!row.done()) {
+				if (row.ratePerHour() > 0) l.label("Rate", Fmt.compact(row.ratePerHour()) + "/h", C_GAIN);
+				if (row.etaMs() > 0) l.label("ETA", Fmt.duration(row.etaMs()), C_TIME);
+			}
+			out.add(l);
+		}
+	}
+
+	private static IngredientProgress addIngredientBlock(List<Line> out, StashConfig.Tracked t, long now) {
 		IngredientProgress p = IngredientProgress.of(t, now);
 		Line head = new Line().add(" " + t.name + ": ", C_ITEM);
 		switch (p.status()) {
 			case LOADING -> {
 				out.add(head.add("Loading Recipe...", C_DIM));
-				return;
+				return p;
 			}
 			case NONE, UNKNOWN_ITEM -> {
 				out.add(head.add("No Recipe Found", C_WARN));
-				return;
+				return p;
 			}
 			case FOUND -> {}
 		}
@@ -271,6 +293,7 @@ public final class SackHud {
 			else eta.label("ETA", "Unknown", C_DIM).add(" (no rate for " + String.join(", ", p.noRate()) + ")", C_DIM);
 			out.add(eta);
 		}
+		return p;
 	}
 
 	private static void addSessionGains(List<Line> out, TrackerState state) {
