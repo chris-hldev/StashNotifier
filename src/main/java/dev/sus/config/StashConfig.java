@@ -37,8 +37,8 @@ import java.util.Map;
 
 public class StashConfig extends Config {
 	public enum Mode {
-		SESSION("Session (Gained Since Start)"),
-		GOAL("Goal (Sacks + Inventory)");
+		SESSION("Session"),
+		GOAL("Goal");
 
 		private final String label;
 
