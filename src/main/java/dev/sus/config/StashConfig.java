@@ -99,6 +99,12 @@ public class StashConfig extends Config {
 		public boolean enabled = true;
 
 		@Expose
+		@ConfigOption(name = "Only On SkyBlock", desc = "Only track items and show the HUD while you are on Hypixel SkyBlock. "
+			+ "Turn this off to use the mod elsewhere, for example in lobbies or on other servers.")
+		@ConfigEditorBoolean
+		public boolean onlyOnSkyblock = true;
+
+		@Expose
 		@ConfigOption(name = "Mode", desc = "§eSession§7: Shows items gained since you started tracking or last reset.\n"
 			+ "§eGoal§7: Shows everything you own (sacks and inventory) compared to each item's goal.")
 		@ConfigEditorDropdown

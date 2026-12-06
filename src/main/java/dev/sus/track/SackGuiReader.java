@@ -34,7 +34,7 @@ public final class SackGuiReader {
 			boolean[] dumped = {false};
 			ScreenEvents.afterTick(screen).register(s -> {
 				StashConfig cfg = StashConfig.get();
-				if (!cfg.general.enabled) return;
+				if (!SkyblockDetector.active()) return;
 				int tick = ticks[0]++;
 				if (tick % READ_INTERVAL_TICKS != 0) return;
 				String title = container.getTitle().getString();

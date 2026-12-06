@@ -17,6 +17,7 @@ public final class InventoryTracker {
 	private static LocalPlayer lastPlayer;
 	private static ClientLevel lastLevel;
 	private static int settleTicks;
+	private static boolean wasActive;
 	private static int ticks;
 
 	private InventoryTracker() {}
@@ -33,12 +34,15 @@ public final class InventoryTracker {
 			lastLevel = mc.level;
 			settleTicks = SETTLE_TICKS;
 		}
+		boolean active = SkyblockDetector.active();
+		if (active && !wasActive) settleTicks = SETTLE_TICKS;
+		wasActive = active;
 		if (settleTicks > 0) settleTicks--;
 		if (ticks++ % SCAN_INTERVAL_TICKS != 0) return;
 
 		StashConfig cfg = StashConfig.get();
 		TrackerState state = TrackerState.get();
-		if (!cfg.general.enabled || !cfg.general.countInventory) {
+		if (!active || !cfg.general.countInventory) {
 			for (TrackerState.Entry e : state.all()) e.invCount = 0;
 			return;
 		}

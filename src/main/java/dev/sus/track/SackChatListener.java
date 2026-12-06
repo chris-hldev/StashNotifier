@@ -18,7 +18,7 @@ public final class SackChatListener {
 			StashConfig.General cfg = StashConfig.get().general;
 			String plain = ChatFormatting.stripFormatting(message.getString());
 			if (plain == null || !SackText.isSackMessage(plain)) return true;
-			if (cfg.enabled) handle(message, plain);
+			if (SkyblockDetector.active()) handle(message, plain);
 			return !cfg.hideSackMessages;
 		});
 	}

@@ -38,7 +38,7 @@ public final class GoalAlerts {
 		if (++ticks % CHECK_EVERY_TICKS != 0) return;
 
 		StashConfig cfg = StashConfig.get();
-		if (!cfg.general.enabled) return;
+		if (!SkyblockDetector.active()) return;
 		long now = System.currentTimeMillis();
 		for (StashConfig.Tracked t : cfg.tracked) {
 			String key;

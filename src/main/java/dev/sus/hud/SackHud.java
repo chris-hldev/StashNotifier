@@ -4,6 +4,7 @@ import dev.sus.client.StashNotifierClient;
 import dev.sus.config.StashConfig;
 import dev.sus.craft.IngredientProgress;
 import dev.sus.price.PriceService;
+import dev.sus.track.SkyblockDetector;
 import dev.sus.track.TrackerState;
 import dev.sus.util.Fmt;
 import net.minecraft.ChatFormatting;
@@ -70,7 +71,7 @@ public final class SackHud {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.gui.screen() instanceof HudEditScreen) return;
 		StashConfig cfg = StashConfig.get();
-		if (!cfg.general.enabled || cfg.tracked.isEmpty()) return;
+		if (!SkyblockDetector.active() || cfg.tracked.isEmpty()) return;
 		draw(g, false);
 	}
 

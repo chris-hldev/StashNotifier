@@ -14,6 +14,7 @@ import dev.sus.track.GoalAlerts;
 import dev.sus.track.InventoryTracker;
 import dev.sus.track.SackChatListener;
 import dev.sus.track.SackGuiReader;
+import dev.sus.track.SkyblockDetector;
 import dev.sus.track.TrackerState;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -109,6 +110,7 @@ public class StashNotifierClient implements ClientModInitializer {
 
 	private static void tick(Minecraft mc) {
 		selfTestTick(mc);
+		SkyblockDetector.tick(mc);
 		TrackerState.get().setIdleTimeoutMs(StashConfig.get().general.idleTimeoutSeconds * 1000L);
 		PriceService.tick();
 		InventoryTracker.tick(mc);
