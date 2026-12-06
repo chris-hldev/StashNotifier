@@ -1,0 +1,90 @@
+package dev.sus.track;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class TrackerStateTest {
+	private final TrackerState s = TrackerState.get();
+
+	@Test
+	void inventoryPickupCountsAsGain() {
+		TrackerState.Entry e = s.entry("Test Pickup");
+		assertTrue(s.setInventoryCount(e, 64, true, 1000));
+		assertEquals(64, e.sessionGain);
+		assertEquals(64L, e.total());
+	}
+
+	@Test
+	void menuOpenChangesDontCount() {
+		TrackerState.Entry e = s.entry("Test Menu");
+		assertFalse(s.setInventoryCount(e, 640, false, 1000));
+		assertEquals(0, e.sessionGain);
+		assertEquals(640, e.invCount);
+	}
+
+	@Test
+	void movingInventoryIntoSackIsNotCountedTwice() {
+		TrackerState.Entry e = s.entry("Test Move");
+		s.setSackTotal("Test Move", 1000, 0);
+		s.setInventoryCount(e, 100, true, 1000);
+		s.setInventoryCount(e, 0, true, 2000);
+		boolean gain = s.applySackDelta("Test Move", 100, 5000);
+		assertFalse(gain);
+		assertEquals(100, e.sessionGain);
+		assertEquals(1100L, e.total());
+	}
+
+	@Test
+	void sackGainsAfterMoveWindowCountAgain() {
+		TrackerState.Entry e = s.entry("Test Expire");
+		s.setInventoryCount(e, 10, false, 0);
+		s.setInventoryCount(e, 0, true, 1000);
+		assertTrue(s.applySackDelta("Test Expire", 10, 1000 + 10 * 60_000));
+		assertEquals(10, e.sessionGain);
+	}
+
+	@Test
+	void takingItemsOutOfSacksIsNotAGain() {
+		TrackerState.Entry e = s.entry("Test Withdraw");
+		s.setSackTotal("Test Withdraw", 500, 0);
+		s.applySackDelta("Test Withdraw", -64, 1000);
+		assertFalse(s.setInventoryCount(e, 64, true, 2000));
+		assertEquals(0, e.sessionGain);
+	}
+
+	@Test
+	void withdrawMessageArrivingLateUndoesTheGain() {
+		TrackerState.Entry e = s.entry("Test Late Withdraw");
+		s.setSackTotal("Test Late Withdraw", 500, 0);
+		assertTrue(s.setInventoryCount(e, 64, true, 1000));
+		assertEquals(64, e.sessionGain);
+		s.applySackDelta("Test Late Withdraw", -64, 20_000);
+		assertEquals(0, e.sessionGain);
+	}
+
+	@Test
+	void eachItemHasItsOwnTimer() {
+		TrackerState.Entry silk = s.entry("Test Silk");
+		TrackerState.Entry flint = s.entry("Test Flint");
+		long t = 1_700_000_000_000L;
+		for (int i = 0; i <= 4; i++, t += 30_000) {
+			s.applySackDelta("Test Silk", 10, t);
+			s.applySackDelta("Test Flint", 100, t);
+		}
+		double flintRate = s.ratePerHour(flint);
+		for (int i = 0; i < 40; i++, t += 30_000) s.applySackDelta("Test Silk", 10, t);
+		assertEquals(flintRate, s.ratePerHour(flint), "flint rate is frozen, not diluted");
+		assertTrue(s.isPaused(flint, t));
+		assertFalse(s.isPaused(silk, t - 30_000));
+		assertEquals(1_200, s.ratePerHour(silk), 0.001);
+	}
+
+	@Test
+	void unsyncedSackStillTracksGains() {
+		assertTrue(s.applySackDelta("Test Unsynced", 50, 0));
+		TrackerState.Entry e = s.find("test unsynced");
+		assertNull(e.sackTotal);
+		assertEquals(50, e.sessionGain);
+	}
+}
