@@ -4,6 +4,7 @@ plugins {
 }
 
 repositories {
+	maven { url = "https://maven-central.storage-download.googleapis.com/maven2/" }
 	maven { url = "https://maven.notenoughupdates.org/releases/" }
 }
 
