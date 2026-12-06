@@ -13,16 +13,17 @@ public final class SackChatListener {
 	private SackChatListener() {}
 
 	public static void register() {
-		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-			if (overlay || !StashConfig.get().general.enabled) return;
-			handle(message);
+		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+			if (overlay) return true;
+			StashConfig.General cfg = StashConfig.get().general;
+			String plain = ChatFormatting.stripFormatting(message.getString());
+			if (plain == null || !SackText.isSackMessage(plain)) return true;
+			if (cfg.enabled) handle(message, plain);
+			return !cfg.hideSackMessages;
 		});
 	}
 
-	static void handle(Component message) {
-		String plain = ChatFormatting.stripFormatting(message.getString());
-		if (plain == null || !SackText.isSackMessage(plain)) return;
-
+	static void handle(Component message, String plain) {
 		Set<String> hovers = new LinkedHashSet<>();
 		collectHovers(message, hovers);
 		if (hovers.isEmpty()) return;

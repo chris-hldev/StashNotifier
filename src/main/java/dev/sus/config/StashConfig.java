@@ -118,6 +118,12 @@ public class StashConfig extends Config {
 		public boolean countInventory = true;
 
 		@Expose
+		@ConfigOption(name = "Hide Sack Messages", desc = "Hides Hypixel's §e[Sacks] +N items§7 chat messages. "
+			+ "They are still read by this mod, so tracking keeps working. Hypixel's Sack Notifications setting must stay on.")
+		@ConfigEditorBoolean
+		public boolean hideSackMessages = false;
+
+		@Expose
 		@ConfigOption(name = "Sack Sync Messages", desc = "Shows a message above your hotbar "
 			+ "whenever the contents of a sack menu are saved.")
 		@ConfigEditorBoolean

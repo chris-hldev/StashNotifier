@@ -35,6 +35,7 @@ Stash Tracker
   - a single sack
   - enchanted sacks
 - **Goal alerts:** a green **Goal Completed!** title appears in the middle of the screen with a sound when a goal is reached, or when you have everything needed for a recipe. Both can be turned off.
+- **Clean chat:** you can hide Hypixel's `[Sacks] +N items` messages. The mod still reads them, so tracking keeps working.
 - **Pauses when idle:** the timer stops when you stop gaining items, so AFK time doesn't drag your rates down.
 - **Settings:** a settings screen built with MoulConfig, an item editor, and a HUD you can drag to move and scroll to resize.
 
