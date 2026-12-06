@@ -55,7 +55,7 @@ MoulConfig is bundled inside the mod jar, so you don't need to install it separa
 
 1. Install Fabric Loader for Minecraft 26.2.
 2. Put these jars in your `mods` folder:
-   - `stashnotifier-1.0.1.jar`
+   - `stashnotifier-1.1.0.jar`
    - Fabric API
    - Fabric Language Kotlin
 3. On Hypixel, turn **Sack Notifications** on in your SkyBlock settings. The mod reads the `[Sacks] +N items` chat messages.
