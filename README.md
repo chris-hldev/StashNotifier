@@ -38,7 +38,11 @@ Stash Tracker
   - enchanted sacks
 - **Goal alerts:** a green **Goal Completed!** title appears in the middle of the screen with a sound when a goal is reached, or when you have everything needed for a recipe. Both can be turned off.
 - **Clean chat:** you can hide Hypixel's `[Sacks] +N items` messages. The mod still reads them, so tracking keeps working.
-- **Per-item rates:** each item's rate uses its last 5 minutes of active time and pauses on its own when you stop getting it, so switching grinds doesn't drag the other rates down. Rates settle within about 2 minutes and are saved between restarts.
+- **Per-item rates:** each item's rate uses its last 5 minutes of active time and pauses on its own when you stop getting it, so switching grinds doesn't drag the other rates down. Rates only change when a sack message arrives, settle within about 2 minutes and are saved between restarts.
+- **Live prediction:** between sack messages, amounts and ETAs count up smoothly from your rate (shown with `~`), then snap to the real number when the next message arrives. A **Next Sack Message** line counts down to it.
+- **Ender Chest and backpacks:** open an Ender Chest page or backpack once and the items in it are added to your totals and recipe progress. This can be turned off in settings.
+- **Ingredient alerts:** when you have enough of one ingredient for a tracked recipe, a chat message and a short sound tell you, and the row shows **✔ Done**.
+- **Turn items on and off:** switch a tracked item off while you grind something else, without losing its goal or recipe. Use the **Shown** button in `/stash items` or `/stash disable <item>`.
 - **Settings:** a settings screen built with MoulConfig, an item editor, and a HUD you can drag to move and scroll to resize.
 
 ## Requirements
@@ -57,7 +61,7 @@ MoulConfig is bundled inside the mod jar, so you don't need to install it separa
 
 1. Install Fabric Loader for Minecraft 26.2.
 2. Put these jars in your `mods` folder:
-   - `stashnotifier-1.3.0.jar`
+   - `stashnotifier-1.4.0.jar`
    - Fabric API
    - Fabric Language Kotlin
 3. On Hypixel, turn **Sack Notifications** on in your SkyBlock settings. The mod reads the `[Sacks] +N items` chat messages.
@@ -85,6 +89,8 @@ To track the ingredients for something that can't go in a sack:
 | `/stash add <item>` | Track an item |
 | `/stash remove <item>` | Stop tracking an item |
 | `/stash list` | Show tracked items in chat |
+| `/stash enable <item>` | Turn a tracked item back on |
+| `/stash disable <item>` | Hide a tracked item from the HUD and alerts without removing it |
 | `/stash mode session\|goal` | Switch between gains since start and totals |
 | `/stash goal <amount\|clear> <item>` | Set a target, e.g. `512k`, `1.5m` |
 | `/stash set <amount> <item>` | Set a sack amount manually |
@@ -118,6 +124,7 @@ Two keybinds are available under **Controls → Stash Notifier**, and both start
 ## Data sources
 
 - **Sack contents:** Hypixel's chat messages and the `Stored:` lines in sack menus.
+- **Storage contents:** the items shown in Ender Chest pages and backpacks when you open them.
 - **Prices and item names:** the public [Hypixel API](https://api.hypixel.net/). No API key is needed.
 - **Recipes:** the [NotEnoughUpdates item repo](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO). Recipes are fetched only for the items you track.
 
@@ -133,6 +140,7 @@ Two keybinds are available under **Controls → Stash Notifier**, and both start
 
 - **An item shows "open its sack once":** open the sack menu that holds the item. The amount is then saved and survives restarts.
 - **Nothing happens when items go into sacks:** check that Hypixel's Sack Notifications setting is on.
+- **An Ender Chest page or backpack isn't counted:** turn on *Debug: Save Sack Menus*, open the page, and share the file it writes. The menu title may differ from what the mod expects.
 - **A sack isn't detected:** turn on *Debug: Save Sack Menus* in `/stash` → General, open the sack, and share the file it writes to `config/stashnotifier/menu-dumps/`.
 - **A recipe shows "No recipe found":** the item has no crafting or forge recipe in the NEU repo. Turn recipe mode off for it with `/stash recipe off <item>`.
 
