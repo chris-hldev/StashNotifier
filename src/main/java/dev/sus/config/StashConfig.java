@@ -125,6 +125,12 @@ public class StashConfig extends Config {
 		public boolean countInventory = true;
 
 		@Expose
+		@ConfigOption(name = "Count Ender Chest and Backpacks", desc = "Includes items stored in your Ender Chest pages and backpacks "
+			+ "in Goal totals and recipe progress. Open each page once so its contents are saved. Moving items into storage is never counted as a gain.")
+		@ConfigEditorBoolean
+		public boolean countStorage = true;
+
+		@Expose
 		@ConfigOption(name = "Hide Sack Messages", desc = "Hides Hypixel's §e[Sacks] +N items§7 chat messages. "
 			+ "They are still read by this mod, so tracking keeps working. Hypixel's Sack Notifications setting must stay on.")
 		@ConfigEditorBoolean
@@ -245,6 +251,7 @@ public class StashConfig extends Config {
 	public Map<String, Long> sackTotals = new LinkedHashMap<>();
 	public Map<String, Long> sackSyncedAt = new LinkedHashMap<>();
 	public Map<String, ItemRate.Saved> rates = new LinkedHashMap<>();
+	public Map<String, Map<String, Long>> storagePages = new LinkedHashMap<>();
 
 	@Override
 	public StructuredText getTitle() {
@@ -342,6 +349,7 @@ public class StashConfig extends Config {
 		if (sackTotals == null) sackTotals = new LinkedHashMap<>();
 		if (sackSyncedAt == null) sackSyncedAt = new LinkedHashMap<>();
 		if (rates == null) rates = new LinkedHashMap<>();
+		if (storagePages == null) storagePages = new LinkedHashMap<>();
 	}
 
 	public Tracked findTracked(String name) {

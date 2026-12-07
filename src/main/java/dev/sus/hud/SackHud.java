@@ -190,6 +190,7 @@ public final class SackHud {
 				if (e.sackTotal == null) src.label("Sacks", "Open its sack once", C_WARN);
 				else src.label("Sacks", approx + Fmt.commas(e.sackTotal + predicted), C_VALUE);
 				src.label("Inventory", Fmt.commas(e.invCount), C_VALUE);
+				if (e.storageCount > 0) src.label("Storage", Fmt.commas(e.storageCount), C_VALUE);
 				out.add(src);
 			}
 

@@ -15,6 +15,7 @@ import dev.sus.track.InventoryTracker;
 import dev.sus.track.SackChatListener;
 import dev.sus.track.SackGuiReader;
 import dev.sus.track.SkyblockDetector;
+import dev.sus.track.StorageReader;
 import dev.sus.track.TrackerState;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -42,12 +43,15 @@ public class StashNotifierClient implements ClientModInitializer {
 		StashConfig cfg = StashConfig.get();
 		TrackerState.get().loadTotals(cfg.sackTotals, cfg.sackSyncedAt);
 		TrackerState.get().loadRates(cfg.rates);
+		TrackerState.get().setCountStorage(cfg.general.countStorage);
+		TrackerState.get().loadStorage(cfg.storagePages);
 		TrackerState.get().setIdleTimeoutMs(cfg.general.idleTimeoutSeconds * 1000L);
 		CRAFTS.setCustom(cfg.customRecipeList());
 		CRAFTS.setLookup(RecipeService::compressionFor);
 
 		SackChatListener.register();
 		SackGuiReader.register();
+		StorageReader.register();
 		StashCommand.register();
 		PriceService.init();
 
@@ -112,6 +116,7 @@ public class StashNotifierClient implements ClientModInitializer {
 		selfTestTick(mc);
 		SkyblockDetector.tick(mc);
 		TrackerState.get().setIdleTimeoutMs(StashConfig.get().general.idleTimeoutSeconds * 1000L);
+		TrackerState.get().setCountStorage(StashConfig.get().general.countStorage);
 		PriceService.tick();
 		InventoryTracker.tick(mc);
 		GoalAlerts.tick(mc);

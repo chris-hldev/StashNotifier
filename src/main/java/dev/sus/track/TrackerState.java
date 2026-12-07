@@ -20,6 +20,7 @@ public final class TrackerState {
 		public Long sackTotal;
 		public long sackSyncedAt;
 		public long invCount;
+		public long storageCount;
 		public long sessionGain;
 		public boolean seenInSack;
 		public final ItemRate rate = new ItemRate();
@@ -36,8 +37,8 @@ public final class TrackerState {
 		}
 
 		public Long total() {
-			if (sackTotal == null && invCount == 0) return null;
-			return (sackTotal == null ? 0 : sackTotal) + invCount;
+			if (sackTotal == null && invCount == 0 && storageCount == 0) return null;
+			return (sackTotal == null ? 0 : sackTotal) + invCount + storageCount;
 		}
 	}
 
@@ -54,11 +55,48 @@ public final class TrackerState {
 	private long idleTimeoutMs = 180_000;
 	private boolean totalsDirty;
 	private boolean sessionRunning;
+	private final Map<String, Map<String, Long>> storagePages = new LinkedHashMap<>();
+	private boolean countStorage = true;
 
 	private TrackerState() {}
 
 	public void setIdleTimeoutMs(long ms) {
 		idleTimeoutMs = Math.max(10_000, ms);
+	}
+
+	public void setCountStorage(boolean on) {
+		if (countStorage == on) return;
+		countStorage = on;
+		recomputeStorage();
+	}
+
+	public void loadStorage(Map<String, Map<String, Long>> saved) {
+		storagePages.clear();
+		if (saved != null) {
+			saved.forEach((page, items) -> {
+				if (page != null && items != null) storagePages.put(page, new LinkedHashMap<>(items));
+			});
+		}
+		recomputeStorage();
+	}
+
+	public void setStoragePage(String page, Map<String, Long> items) {
+		Map<String, Long> clean = new LinkedHashMap<>();
+		items.forEach((name, n) -> {
+			if (name != null && n != null && n > 0) clean.merge(Names.clean(name), n, Long::sum);
+		});
+		if (clean.equals(storagePages.get(page))) return;
+		storagePages.put(page, clean);
+		recomputeStorage();
+		totalsDirty = true;
+	}
+
+	private void recomputeStorage() {
+		for (Entry e : entries.values()) e.storageCount = 0;
+		if (!countStorage) return;
+		for (Map<String, Long> page : storagePages.values()) {
+			page.forEach((name, n) -> entry(name).storageCount += n);
+		}
 	}
 
 	public long idleTimeoutMs() {
@@ -269,6 +307,9 @@ public final class TrackerState {
 		cfg.sackTotals = totals;
 		cfg.sackSyncedAt = synced;
 		cfg.rates = rates;
+		Map<String, Map<String, Long>> pages = new LinkedHashMap<>();
+		storagePages.forEach((page, items) -> pages.put(page, new LinkedHashMap<>(items)));
+		cfg.storagePages = pages;
 		totalsDirty = false;
 		return true;
 	}

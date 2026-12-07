@@ -44,7 +44,7 @@ public final class SackGuiReader {
 					announce(read, title);
 				}
 				if (cfg.general.dumpSackMenus && !dumped[0] && tick >= DUMP_AFTER_TICKS
-					&& (read > 0 || SackText.sackKind(title) != null)) {
+					&& (read > 0 || SackText.sackKind(title) != null || StorageText.pageKey(title) != null)) {
 					dumped[0] = true;
 					dump(container, title);
 				}

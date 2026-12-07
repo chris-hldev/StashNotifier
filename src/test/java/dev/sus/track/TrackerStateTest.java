@@ -103,6 +103,24 @@ class TrackerStateTest {
 	}
 
 	@Test
+	void storagePagesAddToTotalsWithoutGains() {
+		s.setSackTotal("Test Stored", 100, 0);
+		s.setStoragePage("Test Page 1", java.util.Map.of("Test Stored", 64L));
+		s.setStoragePage("Test Page 2", java.util.Map.of("Test Stored", 10L, "Test Other", 5L));
+		TrackerState.Entry e = s.find("Test Stored");
+		assertEquals(74, e.storageCount);
+		assertEquals(174L, e.total());
+		assertEquals(0, e.sessionGain);
+		s.setStoragePage("Test Page 1", java.util.Map.of());
+		assertEquals(110L, e.total());
+		s.setCountStorage(false);
+		assertEquals(100L, e.total());
+		s.setCountStorage(true);
+		assertEquals(110L, e.total());
+		s.setStoragePage("Test Page 2", java.util.Map.of());
+	}
+
+	@Test
 	void sessionListsEverythingGainedBiggestFirst() {
 		s.startSession();
 		assertTrue(s.sessionRunning());
