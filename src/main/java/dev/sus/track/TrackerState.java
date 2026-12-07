@@ -104,6 +104,7 @@ public final class TrackerState {
 		}
 		if (amount < 0) {
 			withdrawn(e, -amount, now);
+			e.rate.refresh();
 			return false;
 		}
 		if (amount == 0) return false;
@@ -115,6 +116,7 @@ public final class TrackerState {
 			gain -= matched;
 		}
 		addGain(e, gain, now);
+		e.rate.refresh();
 		return gain > 0;
 	}
 
@@ -174,6 +176,7 @@ public final class TrackerState {
 		e.recentInvGain = (now <= e.recentInvGainUntil ? e.recentInvGain : 0) + diff;
 		e.recentInvGainUntil = now + MOVE_MATCH_MS;
 		addGain(e, diff, now);
+		if (!e.seenInSack) e.rate.refresh();
 		return true;
 	}
 
@@ -231,7 +234,7 @@ public final class TrackerState {
 	}
 
 	public double ratePerHour(Entry e) {
-		return e == null ? 0 : e.rate.perHour();
+		return e == null ? 0 : e.rate.shownPerHour();
 	}
 
 	public boolean isPaused(Entry e, long now) {

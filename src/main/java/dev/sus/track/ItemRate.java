@@ -14,12 +14,14 @@ public final class ItemRate {
 	public static final class Saved {
 		public long activeClock;
 		public long lastGainAt;
+		public double shown = -1;
 		public List<long[]> gains = new ArrayList<>();
 	}
 
 	private final Deque<Gain> gains = new ArrayDeque<>();
 	private long activeClock;
 	private long lastGainAt;
+	private double shown;
 
 	public void add(long amount, long now, long timeoutMs) {
 		if (amount <= 0) return;
@@ -50,6 +52,14 @@ public final class ItemRate {
 		return sum * 3_600_000.0 / span;
 	}
 
+	public void refresh() {
+		shown = perHour();
+	}
+
+	public double shownPerHour() {
+		return shown;
+	}
+
 	public boolean paused(long now, long timeoutMs) {
 		return lastGainAt == 0 || now - lastGainAt > timeoutMs;
 	}
@@ -62,6 +72,7 @@ public final class ItemRate {
 		gains.clear();
 		activeClock = 0;
 		lastGainAt = 0;
+		shown = 0;
 	}
 
 	private void trim() {
@@ -73,6 +84,7 @@ public final class ItemRate {
 		Saved s = new Saved();
 		s.activeClock = activeClock;
 		s.lastGainAt = lastGainAt;
+		s.shown = shown;
 		for (Gain g : gains) s.gains.add(new long[]{g.activeAt(), g.amount()});
 		return s;
 	}
@@ -88,5 +100,6 @@ public final class ItemRate {
 			}
 		}
 		trim();
+		shown = s.shown >= 0 ? s.shown : perHour();
 	}
 }

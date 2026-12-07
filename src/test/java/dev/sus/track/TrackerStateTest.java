@@ -81,6 +81,28 @@ class TrackerStateTest {
 	}
 
 	@Test
+	void rateOnlyChangesOnSackMessages() {
+		TrackerState.Entry e = s.entry("Test Steady");
+		long t = 1_700_000_000_000L;
+		for (int i = 0; i <= 4; i++, t += 30_000) s.applySackDelta("Test Steady", 100, t);
+		double before = s.ratePerHour(e);
+		assertTrue(before > 0);
+		long inv = 0;
+		for (int i = 0; i < 5; i++) s.setInventoryCount(e, inv += 1, true, t - 25_000 + i * 5_000);
+		assertEquals(before, s.ratePerHour(e), "inventory pickups don't move the rate");
+		s.applySackDelta("Test Steady", 100, t + 5_000);
+		assertNotEquals(before, s.ratePerHour(e));
+	}
+
+	@Test
+	void itemsNeverInSacksStillGetARate() {
+		TrackerState.Entry e = s.entry("Test No Sack");
+		long t = 1_700_000_000_000L;
+		for (int i = 1; i <= 5; i++) s.setInventoryCount(e, i * 10L, true, t + i * 10_000L);
+		assertTrue(s.ratePerHour(e) > 0);
+	}
+
+	@Test
 	void sessionListsEverythingGainedBiggestFirst() {
 		s.startSession();
 		assertTrue(s.sessionRunning());

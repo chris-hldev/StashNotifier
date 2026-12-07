@@ -74,4 +74,30 @@ class ItemRateTest {
 		assertEquals(r.perHour(), copy.perHour());
 		assertTrue(copy.paused(Long.MAX_VALUE / 2, TIMEOUT));
 	}
+
+	@Test
+	void shownRateWaitsForRefresh() {
+		ItemRate r = new ItemRate();
+		for (int i = 0; i <= 4; i++) r.add(100, T0 + i * 30_000L, TIMEOUT);
+		assertEquals(0, r.shownPerHour());
+		r.refresh();
+		double shown = r.shownPerHour();
+		assertEquals(r.perHour(), shown);
+		r.add(5, T0 + 150_000L, TIMEOUT);
+		assertEquals(shown, r.shownPerHour());
+		ItemRate copy = new ItemRate();
+		copy.load(r.save());
+		assertEquals(shown, copy.shownPerHour());
+	}
+
+	@Test
+	void oldSavesWithoutShownUseTheRealRate() {
+		ItemRate r = new ItemRate();
+		for (int i = 0; i <= 4; i++) r.add(100, T0 + i * 30_000L, TIMEOUT);
+		ItemRate.Saved s = r.save();
+		s.shown = -1;
+		ItemRate copy = new ItemRate();
+		copy.load(s);
+		assertEquals(r.perHour(), copy.shownPerHour());
+	}
 }
