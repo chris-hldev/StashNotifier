@@ -238,6 +238,7 @@ public class StashConfig extends Config {
 		public Long goal;
 		public String craftTarget;
 		public Boolean ingredients;
+		public boolean enabled = true;
 
 		public Tracked() {}
 
@@ -362,6 +363,12 @@ public class StashConfig extends Config {
 		String k = Names.key(name);
 		for (Tracked t : tracked) if (Names.key(t.name).equals(k)) return t;
 		return null;
+	}
+
+	public List<Tracked> enabledTracked() {
+		List<Tracked> out = new ArrayList<>();
+		for (Tracked t : tracked) if (t.enabled) out.add(t);
+		return out;
 	}
 
 	public List<CraftChains.Recipe> customRecipeList() {

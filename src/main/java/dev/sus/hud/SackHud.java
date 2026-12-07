@@ -74,7 +74,7 @@ public final class SackHud {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.gui.screen() instanceof HudEditScreen) return;
 		StashConfig cfg = StashConfig.get();
-		if (!SkyblockDetector.active() || (cfg.tracked.isEmpty() && !TrackerState.get().sessionRunning())) return;
+		if (!SkyblockDetector.active() || (cfg.enabledTracked().isEmpty() && !TrackerState.get().sessionRunning())) return;
 		draw(g, false);
 	}
 
@@ -145,16 +145,19 @@ public final class SackHud {
 				next < 1_000 ? "Due Now" : "~" + (next + 999) / 1000 + "s", C_TIME));
 		}
 
-		if (cfg.tracked.isEmpty()) {
+		List<StashConfig.Tracked> tracked = cfg.enabledTracked();
+		if (tracked.isEmpty()) {
 			if (state.sessionRunning()) addSessionGains(out, state, preview || Minecraft.getInstance().gui.screen() instanceof InventoryScreen);
-			else if (preview) out.add(new Line().add(" No items tracked. Use /stash items or /stash session start.", C_LABEL));
+			else if (preview) out.add(new Line().add(cfg.tracked.isEmpty()
+				? " No items tracked. Use /stash items or /stash session start."
+				: " All tracked items are turned off. Use /stash items to turn them on.", C_LABEL));
 			return out;
 		}
 
 		double totalCoins = 0;
 		boolean anyPriced = false;
 		List<IngredientProgress> recipes = new ArrayList<>();
-		for (StashConfig.Tracked t : cfg.tracked) {
+		for (StashConfig.Tracked t : tracked) {
 			if (IngredientProgress.active(t)) {
 				out.add(new Line());
 				IngredientProgress p = addIngredientBlock(out, t, now);
@@ -231,11 +234,11 @@ public final class SackHud {
 		if (recipes.size() >= 2) addCombinedMaterials(out, IngredientProgress.combined(recipes));
 
 		String status = PriceService.status();
-		if (!status.isEmpty() && cfg.tracked.stream().allMatch(IngredientProgress::active)) status = "";
+		if (!status.isEmpty() && tracked.stream().allMatch(IngredientProgress::active)) status = "";
 		if (!status.isEmpty()) {
 			out.add(new Line());
 			out.add(new Line().add(" " + status, C_DIM));
-		} else if (anyPriced && cfg.tracked.size() > 1) {
+		} else if (anyPriced && tracked.size() > 1) {
 			out.add(new Line());
 			out.add(new Line().add(" ", C_LABEL).label("Total Coins", Fmt.compact(totalCoins) + "/h", C_COINS));
 		}

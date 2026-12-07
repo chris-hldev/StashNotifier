@@ -35,6 +35,8 @@ public class TrackedItemsScreen extends Screen {
 	private static final int GAP = 4;
 	private static final int X_W = 20;
 	private static final int RECIPE_W = 36;
+	private static final int SHOW_W = 28;
+	private static final int C_OFF = 0xFF777777;
 	private static final int C_TEXT = 0xFFFFFFFF;
 	private static final int C_SUB = 0xFFAAAAAA;
 	private static final int C_GOLD = 0xFFFFAA00;
@@ -82,7 +84,7 @@ public class TrackedItemsScreen extends Screen {
 
 		nameW = (int) (w * 0.38);
 		goalW = (int) (w * 0.17);
-		craftW = w - nameW - goalW - X_W - RECIPE_W - GAP * 4;
+		craftW = w - nameW - goalW - X_W - RECIPE_W - SHOW_W - GAP * 5;
 		int visible = visibleRows();
 		scroll = Math.max(0, Math.min(scroll, Math.max(0, cfg.tracked.size() - visible)));
 
@@ -115,6 +117,10 @@ public class TrackedItemsScreen extends Screen {
 
 	private int recipeX() {
 		return craftX() + craftW + GAP;
+	}
+
+	private int showX() {
+		return recipeX() + RECIPE_W + GAP;
 	}
 
 	private static String recipeLabel(StashConfig.Tracked t) {
@@ -193,6 +199,14 @@ public class TrackedItemsScreen extends Screen {
 				+ "a sack, such as minions or gear.\nAuto: Enabled when the item has a recipe and has never been seen in a sack "
 				+ "(Auto* means it is currently enabled).\nOn: Always enabled.\nOff: Never enabled."))).build());
 
+		addRenderableWidget(Button.builder(Component.literal(t.enabled ? "On" : "Off"), b -> {
+			t.enabled = !t.enabled;
+			StashConfig.save();
+			rebuildWidgets();
+		}).bounds(showX(), boxY - 1, SHOW_W, 20).tooltip(Tooltip.create(Component.literal(
+			"Turns this item on or off without removing it. Items that are off are hidden from the HUD and send no alerts, "
+				+ "but keep their goal, recipe and saved amounts."))).build());
+
 		addRenderableWidget(Button.builder(Component.literal("✕"), b -> {
 			StashConfig.get().tracked.remove(t);
 			StashConfig.save();
@@ -217,6 +231,7 @@ public class TrackedItemsScreen extends Screen {
 		g.text(font, "Goal", goalX() + 4, HEADER_Y, C_SUB, false);
 		g.text(font, "Craft Target", craftX() + 4, HEADER_Y, C_SUB, false);
 		g.text(font, "Recipe", recipeX() + 2, HEADER_Y, C_SUB, false);
+		g.text(font, "Shown", showX(), HEADER_Y, C_SUB, false);
 		g.fill(left, HEADER_Y + font.lineHeight + 1, left + w, HEADER_Y + font.lineHeight + 2, 0x60FFFFFF);
 
 		if (cfg.tracked.isEmpty()) {
@@ -232,7 +247,7 @@ public class TrackedItemsScreen extends Screen {
 			TrackerState.Entry e = state.entry(t.name);
 			int y = LIST_TOP + i * ROW_H;
 			int ty = y + (ROW_H - textH) / 2;
-			g.text(font, font.plainSubstrByWidth(t.name, nameW - 6), left + 4, ty, C_GOLD, true);
+			g.text(font, font.plainSubstrByWidth(t.name, nameW - 6), left + 4, ty, t.enabled ? C_GOLD : C_OFF, true);
 
 			String info;
 			int infoColor = C_SUB;
@@ -250,6 +265,10 @@ public class TrackedItemsScreen extends Screen {
 					+ (e.sackSyncedAt > 0 ? " (" + ago(now - e.sackSyncedAt) + ")" : "");
 				info = sacks + "  Inventory: " + Fmt.compact(e.invCount) + "  Session: +" + Fmt.compact(e.sessionGain);
 				if (e.sackTotal == null) infoColor = C_BAD;
+			}
+			if (!t.enabled) {
+				info = "Off - " + info;
+				infoColor = C_OFF;
 			}
 			g.text(font, font.plainSubstrByWidth(info, nameW - 6), left + 4, ty + font.lineHeight + 1, infoColor, false);
 		}

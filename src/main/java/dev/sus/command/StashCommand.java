@@ -64,6 +64,14 @@ public final class StashCommand {
 
 			.then(literal("list").executes(c -> list(c.getSource())))
 
+			.then(literal("enable").then(argument("item", StringArgumentType.greedyString())
+				.suggests(StashCommand::suggestTracked)
+				.executes(c -> setEnabled(c.getSource(), StringArgumentType.getString(c, "item"), true))))
+
+			.then(literal("disable").then(argument("item", StringArgumentType.greedyString())
+				.suggests(StashCommand::suggestTracked)
+				.executes(c -> setEnabled(c.getSource(), StringArgumentType.getString(c, "item"), false))))
+
 			.then(literal("goal").then(argument("amount", StringArgumentType.word())
 				.then(argument("item", StringArgumentType.greedyString())
 					.suggests(StashCommand::suggestTracked)
@@ -151,6 +159,7 @@ public final class StashCommand {
 			{"/stash add <item>", "track an item"},
 			{"/stash remove <item>", "stop tracking"},
 			{"/stash list", "show tracked items"},
+			{"/stash enable|disable <item>", "turn a tracked item on or off without removing it"},
 			{"/stash mode session|goal", "since-start gains or sack totals"},
 			{"/stash goal <amount|clear> <item>", "e.g. /stash goal 512k Rough Ruby Gemstone"},
 			{"/stash set <amount> <item>", "manually set a sack total"},
@@ -223,6 +232,15 @@ public final class StashCommand {
 		return ok(src, "Stopped tracking " + t.name + ".");
 	}
 
+	private static int setEnabled(FabricClientCommandSource src, String item, boolean on) {
+		StashConfig.Tracked t = StashConfig.get().findTracked(item);
+		if (t == null) return err(src, "Not tracking " + item + ".");
+		if (t.enabled == on) return ok(src, t.name + " is already " + (on ? "on" : "off") + ".");
+		t.enabled = on;
+		StashConfig.save();
+		return ok(src, on ? "Turned " + t.name + " on." : "Turned " + t.name + " off. Its goal and saved amounts are kept.");
+	}
+
 	private static int list(FabricClientCommandSource src) {
 		StashConfig cfg = StashConfig.get();
 		if (cfg.tracked.isEmpty()) return ok(src, "Nothing tracked. /stash add <item>");
@@ -231,6 +249,7 @@ public final class StashCommand {
 		for (StashConfig.Tracked t : cfg.tracked) {
 			TrackerState.Entry e = TrackerState.get().entry(t.name);
 			StringBuilder sb = new StringBuilder(" ").append(t.name)
+				.append(t.enabled ? "" : " (Off)")
 				.append(" - Session: +").append(Fmt.commas(e.sessionGain))
 				.append("  Sacks: ").append(e.sackTotal == null ? "?" : Fmt.commas(e.sackTotal))
 				.append("  Inv: ").append(Fmt.commas(e.invCount));

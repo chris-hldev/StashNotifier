@@ -58,4 +58,14 @@ class StashConfigMoulConfigTest {
 		assertEquals(StashConfig.Background.GREY, new Gson().fromJson(on, StashConfig.class).hud.backgroundStyle);
 	}
 
+	@Test
+	void oldTrackedItemsLoadAsOn() {
+		String json = "{\"tracked\":[{\"name\":\"Flint\",\"goal\":100},{\"name\":\"Coal\",\"enabled\":false}]}";
+		StashConfig cfg = new Gson().fromJson(json, StashConfig.class);
+		assertTrue(cfg.tracked.get(0).enabled);
+		assertFalse(cfg.tracked.get(1).enabled);
+		assertEquals(1, cfg.enabledTracked().size());
+		assertEquals("Flint", cfg.enabledTracked().get(0).name);
+	}
+
 }
