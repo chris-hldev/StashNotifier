@@ -139,6 +139,11 @@ public final class SackHud {
 		Line time = new Line().add(" ", C_LABEL).label("Time", Fmt.duration(state.activeMs(now)), C_TIME);
 		if (state.isIdle(now)) time.add(" (Paused)", C_DIM);
 		out.add(time);
+		long next = state.nextSackMessageInMs(now);
+		if (next >= 0) {
+			out.add(new Line().add(" ", C_LABEL).label("Next Sack Message",
+				next < 1_000 ? "Due Now" : "~" + (next + 999) / 1000 + "s", C_TIME));
+		}
 
 		if (cfg.tracked.isEmpty()) {
 			if (state.sessionRunning()) addSessionGains(out, state, preview || Minecraft.getInstance().gui.screen() instanceof InventoryScreen);
@@ -159,28 +164,31 @@ public final class SackHud {
 			TrackerState.Entry e = state.entry(t.name);
 			double rate = state.ratePerHour(e);
 			double price = PriceService.price(t.name);
-			Long total = e.total();
+			long predicted = state.predicted(e, now);
+			Long total = state.displayTotal(e, now);
+			String approx = predicted > 0 ? "~" : "";
+			long sessionGain = e.sessionGain + predicted;
 
 			out.add(new Line());
 
 			Line head = new Line().add(" " + e.name + ": ", C_ITEM);
 			if (!goal) {
-				head.add("+" + Fmt.commas(e.sessionGain), e.sessionGain > 0 ? C_GAIN : C_VALUE);
+				head.add(approx + "+" + Fmt.commas(sessionGain), sessionGain > 0 ? C_GAIN : C_VALUE);
 			} else if (total == null) {
 				head.add("Unknown", C_WARN);
 			} else if (t.goal != null && t.goal > 0) {
 				double frac = Math.min(1.0, total / (double) t.goal);
-				head.add(Fmt.commas(total), C_VALUE).add(" / ", C_DIM).add(Fmt.commas(t.goal), C_VALUE)
+				head.add(approx + Fmt.commas(total), C_VALUE).add(" / ", C_DIM).add(Fmt.commas(t.goal), C_VALUE)
 					.add(" (" + Fmt.percent(frac) + ")", frac >= 1 ? C_GAIN : C_LABEL);
 			} else {
-				head.add(Fmt.commas(total), C_VALUE);
+				head.add(approx + Fmt.commas(total), C_VALUE);
 			}
 			out.add(head);
 
 			if (goal) {
 				Line src = new Line().add("   ", C_LABEL);
 				if (e.sackTotal == null) src.label("Sacks", "Open its sack once", C_WARN);
-				else src.label("Sacks", Fmt.commas(e.sackTotal), C_VALUE);
+				else src.label("Sacks", approx + Fmt.commas(e.sackTotal + predicted), C_VALUE);
 				src.label("Inventory", Fmt.commas(e.invCount), C_VALUE);
 				out.add(src);
 			}
@@ -204,7 +212,7 @@ public final class SackHud {
 				if (cost <= 0) {
 					craft.label("Craft", t.craftTarget + " (Unknown Recipe)", C_WARN);
 				} else {
-					long have = goal && total != null ? total : e.sessionGain;
+					long have = goal && total != null ? total : sessionGain;
 					double crafts = have / (double) cost;
 					long whole = (long) crafts;
 					craft.label("Craft", String.format(Locale.ROOT, crafts >= 100 ? "%.0f" : "%.2f", crafts) + "x "
@@ -251,7 +259,7 @@ public final class SackHud {
 	}
 
 	private static IngredientProgress addIngredientBlock(List<Line> out, StashConfig.Tracked t, long now) {
-		IngredientProgress p = IngredientProgress.of(t, now);
+		IngredientProgress p = IngredientProgress.of(t, now, true);
 		Line head = new Line().add(" " + t.name + ": ", C_ITEM);
 		switch (p.status()) {
 			case LOADING -> {
@@ -299,10 +307,11 @@ public final class SackHud {
 
 	private static void addSessionGains(List<Line> out, TrackerState state, boolean expanded) {
 		List<SessionCategories.ItemGain> gains = new ArrayList<>();
+		long now = System.currentTimeMillis();
 		for (TrackerState.Entry e : state.topSessionGains(Integer.MAX_VALUE)) {
 			double rate = state.ratePerHour(e);
 			double price = PriceService.price(e.name);
-			gains.add(new SessionCategories.ItemGain(e.name, e.sessionGain, rate,
+			gains.add(new SessionCategories.ItemGain(e.name, e.sessionGain + state.predicted(e, now), rate,
 				rate > 0 && !Double.isNaN(price) ? rate * price : Double.NaN));
 		}
 		out.add(new Line());

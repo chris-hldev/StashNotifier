@@ -241,6 +241,20 @@ public final class TrackerState {
 		return e == null || e.rate.paused(now, idleTimeoutMs);
 	}
 
+	public long predicted(Entry e, long now) {
+		if (e == null || !e.seenInSack) return 0;
+		return SackPredictor.get().predictedGain(ratePerHour(e), isPaused(e, now), now);
+	}
+
+	public Long displayTotal(Entry e, long now) {
+		Long total = e == null ? null : e.total();
+		return total == null ? null : total + predicted(e, now);
+	}
+
+	public long nextSackMessageInMs(long now) {
+		return SackPredictor.get().nextInMs(now, idleTimeoutMs);
+	}
+
 	public boolean flushTotals(StashConfig cfg) {
 		if (!totalsDirty) return false;
 		Map<String, Long> totals = new LinkedHashMap<>();

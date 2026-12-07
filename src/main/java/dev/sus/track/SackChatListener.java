@@ -30,6 +30,7 @@ public final class SackChatListener {
 
 		TrackerState state = TrackerState.get();
 		long now = System.currentTimeMillis();
+		SackPredictor.get().onMessage(now);
 		boolean anyGain = false;
 		for (String hover : hovers) {
 			for (SackText.Delta d : SackText.parseHover(hover)) {

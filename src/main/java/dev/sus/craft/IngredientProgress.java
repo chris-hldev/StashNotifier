@@ -37,6 +37,10 @@ public record IngredientProgress(RecipeService.Status status, long wanted, long 
 	}
 
 	public static IngredientProgress of(StashConfig.Tracked t, long now) {
+		return of(t, now, false);
+	}
+
+	public static IngredientProgress of(StashConfig.Tracked t, long now, boolean predict) {
 		long wanted = t.goal != null && t.goal > 0 ? t.goal : 1;
 		RecipeTree.Built b = RecipeTree.forItem(t.name);
 		if (b.status() != RecipeService.Status.FOUND) return empty(b.status(), wanted);
@@ -44,7 +48,7 @@ public record IngredientProgress(RecipeService.Status status, long wanted, long 
 		return compute(b.root(), wanted, name -> {
 			TrackerState.Entry e = state.find(name);
 			if (e == null) return Stock.NONE;
-			Long total = e.total();
+			Long total = predict ? state.displayTotal(e, now) : e.total();
 			return new Stock(total == null ? 0 : total, state.ratePerHour(e), state.isPaused(e, now));
 		});
 	}
