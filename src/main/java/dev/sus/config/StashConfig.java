@@ -159,6 +159,12 @@ public class StashConfig extends Config {
 		@ConfigEditorBoolean
 		public boolean goalSound = true;
 
+		@Expose
+		@ConfigOption(name = "Ingredient Done Alerts", desc = "Sends a chat message with a short sound when you have enough of one "
+			+ "ingredient for a tracked recipe. The sound follows the Goal Completed Sound setting.")
+		@ConfigEditorBoolean
+		public boolean ingredientAlerts = true;
+
 		@ConfigOption(name = "Test Goal Alert", desc = "Shows the Goal Completed title and plays the sound so you can try it.")
 		@ConfigEditorButton(buttonText = "Test")
 		public transient Runnable testGoalAlert = GoalAlerts::preview;

@@ -251,7 +251,8 @@ public final class SackHud {
 				.add(" / ", C_DIM)
 				.add(amount(row.need()), C_VALUE)
 				.add(" (" + Fmt.percent(row.fraction()) + ")", row.done() ? C_GAIN : C_LABEL);
-			if (!row.done()) {
+			if (row.done()) l.add("  ✔ Done", C_GAIN);
+			else {
 				if (row.ratePerHour() > 0) l.label("Rate", Fmt.compact(row.ratePerHour()) + "/h", C_GAIN);
 				if (row.etaMs() > 0) l.label("ETA", Fmt.duration(row.etaMs()), C_TIME);
 			}
@@ -289,7 +290,8 @@ public final class SackHud {
 				.add(amount(row.need()), C_VALUE)
 				.add(" (" + Fmt.percent(row.fraction()) + ")", row.done() ? C_GAIN : C_LABEL);
 			l.label("Can Craft", Fmt.commas(row.canCraft()), row.canCraft() >= p.wanted() ? C_GAIN : C_VALUE);
-			if (row.leaf() && !row.done()) {
+			if (row.done()) l.add("  ✔ Done", C_GAIN);
+			else if (row.leaf()) {
 				if (row.ratePerHour() > 0) l.label("Rate", Fmt.compact(row.ratePerHour()) + "/h", C_GAIN);
 				if (row.etaMs() > 0) l.label("ETA", Fmt.duration(row.etaMs()), C_TIME);
 				if (row.ratePerHour() > 0 && row.paused()) l.add(" (Paused)", C_DIM);

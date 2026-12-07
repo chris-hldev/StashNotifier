@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public final class GoalAlerts {
@@ -50,6 +51,7 @@ public final class GoalAlerts {
 				key = t.name + "|craft|" + p.wanted();
 				done = p.canCraft() >= p.wanted();
 				detail = "Can craft " + Fmt.commas(p.wanted()) + "x " + t.name;
+				checkIngredients(mc, cfg, t, p, done);
 			} else {
 				if (t.goal == null || t.goal <= 0) continue;
 				Long total = TrackerState.get().entry(t.name).total();
@@ -60,6 +62,36 @@ public final class GoalAlerts {
 			}
 			Boolean before = reached.put(key, done);
 			if (done && Boolean.FALSE.equals(before) && warmup == 0) fire(mc, cfg, detail);
+		}
+	}
+
+	private static void checkIngredients(Minecraft mc, StashConfig cfg, StashConfig.Tracked t, IngredientProgress p, boolean wholeDone) {
+		List<IngredientProgress.Row> rows = p.rows();
+		boolean[] done = new boolean[rows.size()];
+		boolean played = false;
+		for (int i = 0; i < rows.size(); i++) {
+			IngredientProgress.Row row = rows.get(i);
+			done[i] = row.done();
+			boolean parentDone = false;
+			for (int j = i - 1; j >= 0; j--) {
+				if (rows.get(j).depth() < row.depth()) {
+					parentDone = done[j];
+					break;
+				}
+			}
+			Boolean before = reached.put(t.name + "|ing|" + row.name() + "|" + p.wanted(), done[i]);
+			if (!done[i] || !Boolean.FALSE.equals(before) || warmup > 0 || wholeDone || parentDone) continue;
+			if (!cfg.general.ingredientAlerts || mc.player == null) continue;
+			long need = Math.round(row.need());
+			mc.player.sendSystemMessage(Component.literal("[Stash] ").withStyle(ChatFormatting.DARK_AQUA)
+				.append(Component.literal(row.name()).withStyle(ChatFormatting.GOLD))
+				.append(Component.literal(" is done (" + Fmt.commas(need) + "/" + Fmt.commas(need) + ") for ").withStyle(ChatFormatting.GREEN))
+				.append(Component.literal(t.name).withStyle(ChatFormatting.GOLD))
+				.append(Component.literal(".").withStyle(ChatFormatting.GREEN)));
+			if (cfg.general.goalSound && !played) {
+				played = true;
+				mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.5f, 1.0f));
+			}
 		}
 	}
 
